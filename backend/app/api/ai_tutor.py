@@ -19,6 +19,10 @@ from app.schemas.ai_tutor import (
     EvalMetricsResponse,
     InteractionHistoryResponse,
     InteractionHistoryItem,
+    ReviewRequest,
+    ReviewResponse,
+    FlaggedQueueResponse,
+    FlaggedQueueItem,
 )
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -102,3 +106,42 @@ async def get_interaction_history(
     return InteractionHistoryResponse(
         interactions=[InteractionHistoryItem(**i) for i in interactions]
     )
+
+
+@router.get("/flagged-queue", response_model=FlaggedQueueResponse)
+async def get_flagged_queue(
+    limit: int = Query(50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_active_user),
+):
+    """Get flagged AI interactions awaiting expert review (admin only)."""
+    from app.models.user import UserRole
+    if user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    service = AiTutorService(db)
+    queue = await service.get_flagged_queue(limit)
+    return FlaggedQueueResponse(
+        flagged_items=[FlaggedQueueItem(**item) for item in queue]
+    )
+
+
+@router.post("/review", response_model=ReviewResponse)
+async def review_interaction(
+    body: ReviewRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_active_user),
+):
+    """Expert review of a flagged AI interaction (admin only)."""
+    from app.models.user import UserRole
+    if user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    service = AiTutorService(db)
+    try:
+        result = await service.review_interaction(
+            body.interaction_id, user.id, body.status, body.notes
+        )
+        return ReviewResponse(**result)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))

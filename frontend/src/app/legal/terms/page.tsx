@@ -67,27 +67,40 @@ export default function TermsPage() {
             </p>
           </div>
 
-          <h2 className="text-xl font-semibold text-neutral-900">6. Auto-Renewal Terms</h2>
+          <h2 className="text-xl font-semibold text-neutral-900">6. AI-Generated Content Disclaimer</h2>
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-800">
+            <p className="font-medium">AI Outputs Are Study Aids Only</p>
+            <p className="mt-1">
+              This platform uses artificial intelligence to generate explanations, summaries, and study guidance.
+              These AI-generated outputs are intended solely as educational study aids and have not been individually
+              reviewed by licensed physicians. While we implement quality controls and human review processes,
+              AI responses may contain errors or inaccuracies. Always verify critical information with authoritative
+              medical sources and your institution&apos;s curriculum. AI outputs should never be used for real patient
+              care decisions.
+            </p>
+          </div>
+
+          <h2 className="text-xl font-semibold text-neutral-900">7. Auto-Renewal Terms</h2>
           <p>
             Subscriptions automatically renew at the end of each billing period unless canceled at least 24 hours before
             the renewal date. You can manage or cancel your subscription from your account settings. Cancellation takes
             effect at the end of the current billing period.
           </p>
 
-          <h2 className="text-xl font-semibold text-neutral-900">7. Refund Policy</h2>
+          <h2 className="text-xl font-semibold text-neutral-900">8. Refund Policy</h2>
           <p>
             We offer a 7-day money-back guarantee for new subscriptions. If you are not satisfied within the first 7
             days of your paid subscription, contact us for a full refund. After 7 days, no refunds are issued for
             partial billing periods. Annual plan refunds are prorated after the 7-day window.
           </p>
 
-          <h2 className="text-xl font-semibold text-neutral-900">8. Governing Law</h2>
+          <h2 className="text-xl font-semibold text-neutral-900">9. Governing Law</h2>
           <p>
             These terms are governed by the laws of the State of Delaware, United States. Any disputes arising from
             these terms shall be resolved in the courts of Delaware.
           </p>
 
-          <h2 className="text-xl font-semibold text-neutral-900">9. Contact</h2>
+          <h2 className="text-xl font-semibold text-neutral-900">10. Contact</h2>
           <p>
             For questions about these terms, contact us at <Link href="mailto:legal@usmleprep.com" className="text-blue-600 underline">legal@usmleprep.com</Link>.
           </p>

@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.question import UserQuestionAttempt, Question
 from app.models.user import User
-from app.models.predictor import PredictionResult
+from app.models.predictor import PredictionResult, ScoreValidation
 
 
 class Step1Predictor:
@@ -120,6 +120,68 @@ class PredictorService:
             "has_data": True,
             "total_attempts": stats["total_attempts"],
             "prediction": prediction,
+        }
+
+    async def get_validation_analytics(self, exam: str | None = None) -> dict:
+        """Get predictor validation analytics comparing predictions to actual outcomes."""
+        from sqlalchemy import select, func, avg
+        
+        # Get all prediction results with actual scores
+        query = (
+            select(
+                PredictionResult.exam,
+                PredictionResult.prediction_data,
+                ScoreValidation.score,
+            )
+            .join(
+                ScoreValidation,
+                PredictionResult.user_id == ScoreValidation.user_id,
+            )
+            .where(PredictionResult.exam == ScoreValidation.exam)
+        )
+        
+        if exam:
+            query = query.where(PredictionResult.exam == exam)
+            
+        result = await self.db.execute(query)
+        rows = result.all()
+        
+        if not rows:
+            return {
+                "total_validations": 0,
+                "message": "No validated outcomes yet"
+            }
+        
+        # Calculate accuracy metrics
+        errors = []
+        overpredictions = 0
+        underpredictions = 0
+        
+        for exam_type, pred_data, actual_score in rows:
+            if exam_type == "step_1":
+                predicted = pred_data.get("pass_probability", 0)
+                # Convert pass probability to binary for comparison
+                predicted_binary = 1 if predicted >= 50 else 0
+                actual_binary = 1 if actual_score >= 196 else 0  # Step 1 passing threshold
+                errors.append(abs(predicted_binary - actual_binary))
+            else:  # step_2_ck
+                predicted_score = pred_data.get("predicted_score", 0)
+                error = abs(predicted_score - actual_score)
+                errors.append(error)
+                if predicted_score > actual_score:
+                    overpredictions += 1
+                else:
+                    underpredictions += 1
+        
+        total = len(errors)
+        mae = sum(errors) / total if total > 0 else 0
+        
+        return {
+            "total_validations": total,
+            "mean_absolute_error": round(mae, 2),
+            "overpredictions": overpredictions,
+            "underpredictions": underpredictions,
+            "accuracy_rate": round((1 - mae/100) * 100, 1) if exam == "step_2_ck" else None,
         }
 
     async def _compute_stats(self, user_id: uuid.UUID) -> dict:
