@@ -77,3 +77,29 @@ class InteractionHistoryItem(BaseModel):
 
 class InteractionHistoryResponse(BaseModel):
     interactions: list[InteractionHistoryItem]
+
+
+class ReviewRequest(BaseModel):
+    interaction_id: str
+    status: str  # approved, corrected, rejected
+    notes: str | None = None
+
+
+class ReviewResponse(BaseModel):
+    detail: str
+
+
+class FlaggedQueueItem(BaseModel):
+    id: str
+    user_id: str
+    interaction_type: str
+    query: str | None = None
+    response: str | None = None
+    flag_type: str | None = None
+    confidence: str | None = None
+    citations: dict | None = None
+    created_at: str
+
+
+class FlaggedQueueResponse(BaseModel):
+    flagged_items: list[FlaggedQueueItem]

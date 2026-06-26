@@ -57,3 +57,19 @@ async def validate_score(
     db.add(validation)
 
     return {"detail": "Score recorded for validation"}
+
+
+@router.get("/validation/analytics")
+async def get_validation_analytics(
+    exam: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_active_user),
+):
+    """Get predictor validation analytics (admin only)."""
+    from app.models.user import UserRole
+    if user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    service = PredictorService(db)
+    result = await service.get_validation_analytics(exam)
+    return result

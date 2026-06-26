@@ -326,8 +326,61 @@ class AiTutorService:
 
         interaction.flagged = True
         interaction.flag_type = issue_type
+        interaction.review_status = "pending"
 
         return {"detail": "Response flagged for review. Thank you for your feedback."}
+
+    async def get_flagged_queue(self, limit: int = 50) -> list[dict]:
+        """Get flagged interactions awaiting expert review."""
+        result = await self.db.execute(
+            select(AiInteraction)
+            .where(
+                AiInteraction.flagged == True,
+                AiInteraction.reviewed == False,
+            )
+            .order_by(AiInteraction.created_at)
+            .limit(limit)
+        )
+        interactions = result.scalars().all()
+        
+        return [
+            {
+                "id": str(i.id),
+                "user_id": str(i.user_id),
+                "interaction_type": i.interaction_type,
+                "query": i.query[:200] if i.query else None,
+                "response": i.response[:500] if i.response else None,
+                "flag_type": i.flag_type,
+                "confidence": i.confidence,
+                "citations": i.citations,
+                "created_at": i.created_at.isoformat(),
+            }
+            for i in interactions
+        ]
+
+    async def review_interaction(
+        self, interaction_id: str, reviewer_id: uuid.UUID, 
+        status: str, notes: str | None = None
+    ) -> dict:
+        """Expert review of a flagged AI interaction."""
+        if status not in ["approved", "corrected", "rejected"]:
+            raise ValueError("Invalid review status")
+            
+        result = await self.db.execute(
+            select(AiInteraction).where(
+                AiInteraction.id == uuid.UUID(interaction_id),
+            )
+        )
+        interaction = result.scalar_one_or_none()
+        if not interaction:
+            raise ValueError("Interaction not found")
+
+        interaction.reviewed = True
+        interaction.reviewer_id = reviewer_id
+        interaction.review_status = status
+        interaction.review_notes = notes
+
+        return {"detail": f"Interaction reviewed and marked as {status}"}
 
     async def get_eval_metrics(self) -> dict:
         result = await self.db.execute(

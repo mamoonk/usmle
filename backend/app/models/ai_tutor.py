@@ -35,6 +35,10 @@ class AiInteraction(Base):
     user_rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
     flagged: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     flag_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    reviewed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    reviewer_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
+    review_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    review_status: Mapped[str | None] = mapped_column(String(20), nullable=True)  # pending, approved, corrected, rejected
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
